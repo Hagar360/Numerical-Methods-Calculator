@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Numerical Methods Calculator - HUE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0f1117; color: #e8e9f3; font-family: 'Courier New', monospace; }
+header { background: #1a1d2e; padding: 14px; text-align: center; border-bottom: 2px solid #3a3d5c; }
+header h1 { color: #6c63ff; font-size: 1.5em; }
+header p { color: #f5c842; font-size: 0.88em; margin-top: 3px; }
+header small { color: #9899b0; font-size: 0.75em; }
+.layout { display: flex; }
+.sidebar { width: 175px; background: #1a1d2e; padding: 10px; flex-shrink: 0; min-height: calc(100vh - 74px); }
+.sidebar h3 { color: #6c63ff; font-size: 0.72em; margin-bottom: 6px; }
+.sb-cat { color: #00d4aa; font-size: 0.68em; font-weight: bold; margin: 8px 0 3px; }
+.sb-item { color: #e8e9f3; font-size: 0.7em; padding: 1px 0 1px 8px; }
+.main { flex: 1; padding: 14px; overflow: auto; }
+.tabs { display: flex; gap: 3px; margin-bottom: 0; }
+.tab-btn { padding: 7px 14px; background: #1a1d2e; border: 1px solid #3a3d5c; border-bottom: none; border-radius: 5px 5px 0 0; cursor: pointer; font-family: 'Courier New', monospace; font-size: 0.82em; color: #9899b0; }
+.tab-btn.active { background: #252840; color: #6c63ff; }
+.panel { display: none; background: #252840; border: 1px solid #3a3d5c; border-radius: 0 6px 6px 6px; padding: 14px; }
+.panel.active { display: flex; gap: 14px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 270px; }
+.box { background: #1e2133; border: 1px solid #3a3d5c; border-radius: 5px; padding: 10px; margin-bottom: 10px; }
+.box h4 { color: #6c63ff; font-size: 0.78em; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid #3a3d5c; }
+label { color: #9899b0; font-size: 0.76em; display: block; margin: 6px 0 2px; }
+input, textarea { width: 100%; background: #0f1117; color: #e8e9f3; border: 1px solid #3a3d5c; border-radius: 4px; padding: 5px 7px; font-family: 'Courier New', monospace; font-size: 0.8em; }
+input:focus, textarea:focus { outline: none; border-color: #6c63ff; }
+.rg { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+.rg label { color: #e8e9f3; display: flex; align-items: center; gap: 4px; cursor: pointer; margin: 0; font-size: 0.78em; }
+.btn { background: #6c63ff; color: white; border: none; padding: 9px; border-radius: 5px; cursor: pointer; font-family: 'Courier New', monospace; font-size: 0.88em; font-weight: bold; width: 100%; margin-top: 8px; }
+.btn:hover { background: #8a82ff; }
+.out { background: #0f1117; border: 1px solid #3a3d5c; border-radius: 5px; padding: 8px; font-size: 0.73em; color: #00d4aa; white-space: pre-wrap; max-height: 250px; overflow-y: auto; line-height: 1.5; min-height: 60px; }
+.out.err { color: #ff6b6b; }
+.chart-wrap { background: #12141f; border-radius: 5px; margin-top: 6px; height: 200px; position: relative; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+footer { text-align: center; padding: 8px; color: #3a3d5c; font-size: 0.72em; background: #1a1d2e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Numerical Methods Calculator</h1>
+  <p>Horus University Egypt - Faculty of Artificial Intelligence</p>
+  <small>Root Finding &bull; Linear Systems &bull; Interpolation &bull; Differentiation</small>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <h3>METHODS</h3>
+    <div class="sb-cat">ROOT FINDING</div>
+    <div class="sb-item">&bull; Bisection</div>
+    <div class="sb-item">&bull; Newton-Raphson</div>
+    <div class="sb-item">&bull; Secant</div>
+    <div class="sb-cat">LINEAR SYSTEMS</div>
+    <div class="sb-item">&bull; Gaussian Elim.</div>
+    <div class="sb-item">&bull; LU Decomp.</div>
+    <div class="sb-item">&bull; Jacobi</div>
+    <div class="sb-item">&bull; Gauss-Seidel</div>
+    <div class="sb-cat">INTERPOLATION</div>
+    <div class="sb-item">&bull; Lagrange</div>
+    <div class="sb-item">&bull; Newton Div.Diff.</div>
+    <div class="sb-cat">DIFFERENTIATION</div>
+    <div class="sb-item">&bull; Forward</div>
+    <div class="sb-item">&bull; Backward</div>
+    <div class="sb-item">&bull; Central</div>
+  </div>
+  <div class="main">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('root',this)">Root Finding</button>
+      <button class="tab-btn" onclick="showTab('lin',this)">Linear Systems</button>
+      <button class="tab-btn" onclick="showTab('interp',this)">Interpolation</button>
+      <button class="tab-btn" onclick="showTab('diff',this)">Differentiation</button>
+    </div>
+ 
+    <!-- ROOT FINDING -->
+    <div id="tab-root" class="panel active">
+      <div class="col">
+        <div class="box">
+          <h4>Method</h4>
+          <div class="rg">
+            <label><input type="radio" name="rm" value="bis" checked onchange="updateRF()"> Bisection</label>
+            <label><input type="radio" name="rm" value="nr" onchange="updateRF()"> Newton-Raphson</label>
+            <label><input type="radio" name="rm" value="sec" onchange="updateRF()"> Secant</label>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Input</h4>
+          <label>f(x) =</label><input id="rf_f" value="x**3 - x - 2">
+          <div id="rf_df_row"><label>f'(x) =</label><input id="rf_df" value="3*x**2 - 1"></div>
+          <div class="g2">
+            <div><label id="rf_al">a =</label><input id="rf_a" value="1"></div>
+            <div id="rf_bd"><label id="rf_bl">b =</label><input id="rf_b" value="2"></div>
+          </div>
+          <div class="g2">
+            <div><label>Tolerance</label><input id="rf_tol" value="1e-6"></div>
+            <div><label>Max Iter</label><input id="rf_mi" value="100"></div>
+          </div>
+          <button class="btn" onclick="doRoot()">&#9654; Calculate</button>
+        </div>
+        <div class="box"><h4>Iteration Log</h4><div id="rf_out" class="out">Press Calculate...</div></div>
+      </div>
+      <div class="col">
+        <div class="box"><h4>f(x) &amp; Root</h4><div class="chart-wrap"><canvas id="rc1"></canvas></div></div>
+        <div class="box"><h4>Convergence</h4><div class="chart-wrap"><canvas id="rc2"></canvas></div></div>
+      </div>
+    </div>
+ 
+    <!-- LINEAR -->
+    <div id="tab-lin" class="panel">
+      <div class="col">
+        <div class="box">
+          <h4>Method</h4>
+          <div class="rg">
+            <label><input type="radio" name="lm" value="gauss" checked> Gaussian</label>
+            <label><input type="radio" name="lm" value="lu"> LU</label>
+            <label><input type="radio" name="lm" value="jac"> Jacobi</label>
+            <label><input type="radio" name="lm" value="gs"> Gauss-Seidel</label>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Augmented Matrix [A|b]</h4>
+          <label>One row per line: a1 a2 ... an b</label>
+          <textarea id="lm" rows="5">4 1 -1 3
+2 7 1 19
+-1 2 6 17</textarea>
+          <div class="g2">
+            <div><label>Tolerance</label><input id="lt" value="1e-6"></div>
+            <div><label>Max Iter</label><input id="lmi" value="100"></div>
+          </div>
+          <button class="btn" onclick="doLinear()">&#9654; Solve</button>
+        </div>
+        <div class="box"><h4>Solution</h4><div id="lo" class="out">Press Solve...</div></div>
+      </div>
+      <div class="col">
+        <div class="box"><h4>Convergence (Iterative Methods)</h4><div class="chart-wrap" style="height:280px"><canvas id="lc"></canvas></div></div>
+      </div>
+    </div>
+ 
+    <!-- INTERPOLATION -->
+    <div id="tab-interp" class="panel">
+      <div class="col">
+        <div class="box">
+          <h4>Method</h4>
+          <div class="rg">
+            <label><input type="radio" name="im" value="lag" checked> Lagrange</label>
+            <label><input type="radio" name="im" value="ndd"> Newton Div. Diff.</label>
+          </div>
+        </div>
+        <div class="box">
+          <h4>Data Points (x  y per line)</h4>
+          <textarea id="ip" rows="6">1.0  1.0
+2.0  8.0
+3.0  27.0
+4.0  64.0</textarea>
+          <label>Interpolate at x =</label><input id="ix" value="2.5">
+          <button class="btn" onclick="doInterp()">&#9654; Interpolate</button>
+        </div>
+        <div class="box"><h4>Result</h4><div id="io" class="out">Press Interpolate...</div></div>
+      </div>
+      <div class="col">
+        <div class="box"><h4>Interpolation Graph</h4><div class="chart-wrap" style="height:320px"><canvas id="ic"></canvas></div></div>
+      </div>
+    </div>
+ 
+    <!-- DIFFERENTIATION -->
+    <div id="tab-diff" class="panel">
+      <div class="col">
+        <div class="box">
+          <h4>Input</h4>
+          <label>f(x) = (use Math.sin, Math.cos, Math.exp, Math.log, Math.sqrt)</label>
+          <input id="df_f" value="Math.sin(x) + x*x">
+          <div class="g2">
+            <div><label>x =</label><input id="df_x" value="1.0"></div>
+            <div><label>h =</label><input id="df_h" value="0.001"></div>
+          </div>
+          <div class="rg" style="margin-top:8px">
+            <label><input type="radio" name="dm" value="fwd" checked> Forward</label>
+            <label><input type="radio" name="dm" value="bwd"> Backward</label>
+            <label><input type="radio" name="dm" value="cen"> Central</label>
+          </div>
+          <button class="btn" onclick="doDiff()">&#9654; Differentiate</button>
+        </div>
+        <div class="box"><h4>Result</h4><div id="do" class="out">Press Differentiate...</div></div>
+      </div>
+      <div class="col">
+        <div class="box"><h4>f(x) + Tangent</h4><div class="chart-wrap"><canvas id="dc1"></canvas></div></div>
+        <div class="box"><h4>Error vs Step Size h</h4><div class="chart-wrap"><canvas id="dc2"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<footer>Horus University Egypt &mdash; Faculty of Artificial Intelligence &mdash; Numerical Methods Calculator</footer>
+ 
+<script>
+// ── Tab switching ───────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+ 
+// ── Expression evaluator ────────────────────
+function evalF(expr, x) {
+  let e = expr.replace(/\*\*/g, '**')
+    .replace(/(?<![a-zA-Z\.])sin\(/g, 'Math.sin(')
+    .replace(/(?<![a-zA-Z\.])cos\(/g, 'Math.cos(')
+    .replace(/(?<![a-zA-Z\.])tan\(/g, 'Math.tan(')
+    .replace(/(?<![a-zA-Z\.])exp\(/g, 'Math.exp(')
+    .replace(/(?<![a-zA-Z\.])log\(/g, 'Math.log(')
+    .replace(/(?<![a-zA-Z\.])sqrt\(/g, 'Math.sqrt(')
+    .replace(/(?<![a-zA-Z\.])abs\(/g, 'Math.abs(')
+    .replace(/\bpi\b/g, 'Math.PI').replace(/\be\b/g, 'Math.E');
+  return Function('x', '"use strict"; return (' + e + ')')(x);
+}
+ 
+function show(id, lines, err=false) {
+  const el = document.getElementById(id);
+  el.textContent = lines.join('\n');
+  el.className = 'out' + (err ? ' err' : '');
+}
+ 
+// ── Root Finding UI update ──────────────────
+function updateRF() {
+  const m = document.querySelector('input[name="rm"]:checked').value;
+  document.getElementById('rf_df_row').style.display = m==='nr' ? 'block' : 'none';
+  document.getElementById('rf_al').textContent = m==='bis' ? 'a =' : 'x0 =';
+  document.getElementById('rf_bl').textContent = m==='bis' ? 'b =' : (m==='sec' ? 'x1 =' : '-');
+  document.getElementById('rf_bd').style.display = m==='nr' ? 'none' : 'block';
+}
+ 
+// ── Root Finding ────────────────────────────
+let rc1=null, rc2=null;
+function doRoot() {
+  try {
+    const m = document.querySelector('input[name="rm"]:checked').value;
+    const f = x => evalF(document.getElementById('rf_f').value, x);
+    const df = x => evalF(document.getElementById('rf_df').value, x);
+    const a = +document.getElementById('rf_a').value;
+    const b = +document.getElementById('rf_b').value;
+    const tol = +document.getElementById('rf_tol').value;
+    const mi = +document.getElementById('rf_mi').value;
+    let root, steps=[], errors=[], pts=[];
+ 
+    if (m==='bis') {
+      if (f(a)*f(b)>0) throw new Error('f(a) and f(b) must have opposite signs');
+      let aa=a, bb=b, fa=f(a);
+      for (let i=1;i<=mi;i++) {
+        const c=(aa+bb)/2, fc=f(c), err=(bb-aa)/2;
+        pts.push(c); errors.push(err);
+        steps.push(`Iter ${String(i).padStart(3)}: c=${c.toFixed(6)}, f(c)=${fc.toExponential(3)}, err=${err.toExponential(2)}`);
+        if (Math.abs(fc)<tol||err<tol){steps.push(`\n✔ Root = ${c.toFixed(10)} (${i} iters)`);root=c;break;}
+        if (fa*fc<0){bb=c;}else{aa=c;fa=fc;}
+      }
+    } else if (m==='nr') {
+      let x=a;
+      for (let i=1;i<=mi;i++) {
+        const fx=f(x),dfx=df(x);
+        if (!dfx) throw new Error("f'(x) = 0");
+        const xn=x-fx/dfx, err=Math.abs(xn-x);
+        pts.push(xn); errors.push(err);
+        steps.push(`Iter ${String(i).padStart(3)}: x=${x.toFixed(7)}, f(x)=${fx.toExponential(3)}, err=${err.toExponential(2)}`);
+        if (err<tol){steps.push(`\n✔ Root = ${xn.toFixed(10)} (${i} iters)`);root=xn;break;}
+        x=xn;
+      }
+    } else {
+      let x0=a, x1=b;
+      for (let i=1;i<=mi;i++) {
+        const f0=f(x0),f1=f(x1);
+        if (!f1-f0) throw new Error('Division by zero');
+        const x2=x1-f1*(x1-x0)/(f1-f0), err=Math.abs(x2-x1);
+        pts.push(x2); errors.push(err);
+        steps.push(`Iter ${String(i).padStart(3)}: x2=${x2.toFixed(6)}, err=${err.toExponential(2)}`);
+        if (err<tol){steps.push(`\n✔ Root = ${x2.toFixed(10)} (${i} iters)`);root=x2;break;}
+        x0=x1; x1=x2;
+      }
+    }
+    if (root==null) steps.push('Did not converge.');
+    show('rf_out', steps);
+ 
+    // Charts
+    const lo=(root||a)-Math.max(Math.abs(root||0)*0.6,1.5), hi=(root||b)+Math.max(Math.abs(root||0)*0.6,1.5);
+    const xs=[],ys=[];
+    for (let i=0;i<=80;i++){const x=lo+i*(hi-lo)/80;xs.push(x.toFixed(3));ys.push(f(x));}
+    if (rc1) rc1.destroy();
+    rc1=new Chart(document.getElementById('rc1'),{type:'line',data:{labels:xs,datasets:[{label:'f(x)',data:ys,borderColor:'#00d4aa',borderWidth:2,pointRadius:0,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e9f3',font:{size:9}}}},scales:{x:{ticks:{color:'#9899b0',maxTicksLimit:7,font:{size:8}},grid:{color:'#3a3d5c'}},y:{ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}}}}});
+    if (rc2) rc2.destroy();
+    rc2=new Chart(document.getElementById('rc2'),{type:'line',data:{labels:errors.map((_,i)=>i+1),datasets:[{label:'Error',data:errors,borderColor:'#6c63ff',borderWidth:2,pointRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e9f3',font:{size:9}}}},scales:{x:{ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}},y:{type:'logarithmic',ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}}}}});
+  } catch(e) { show('rf_out',['Error: '+e.message],true); }
+}
+ 
+// ── Linear Systems ──────────────────────────
+function parseMat(t) { return t.trim().split('\n').filter(l=>l.trim()).map(l=>l.trim().split(/\s+/).map(Number)); }
+let lc=null;
+function doLinear() {
+  try {
+    const m=document.querySelector('input[name="lm"]:checked').value;
+    const Ab=parseMat(document.getElementById('lm').value);
+    const n=Ab.length, tol=+document.getElementById('lt').value, mi=+document.getElementById('lmi').value;
+    let steps=[], errors=null;
+ 
+    if (m==='gauss') {
+      const M=Ab.map(r=>[...r]);
+      steps.push('Augmented Matrix:\n'+M.map(r=>r.map(v=>v.toFixed(3)).join('  ')).join('\n')+'\n');
+      for (let c=0;c<n;c++){
+        let pv=c; for(let i=c+1;i<n;i++) if(Math.abs(M[i][c])>Math.abs(M[pv][c])) pv=i;
+        [M[c],M[pv]]=[M[pv],M[c]];
+        for (let r=c+1;r<n;r++){const f=M[r][c]/M[c][c];for(let j=c;j<=n;j++) M[r][j]-=f*M[c][j];steps.push(`Elim r${r+1} via r${c+1}`);}
+      }
+      const x=new Array(n).fill(0);
+      for(let i=n-1;i>=0;i--){x[i]=M[i][n];for(let j=i+1;j<n;j++) x[i]-=M[i][j]*x[j];x[i]/=M[i][i];}
+      steps.push('\n✔ Solution:'); x.forEach((v,i)=>steps.push(`  x${i+1} = ${v.toFixed(8)}`));
+    } else if (m==='lu') {
+      const A=Ab.map(r=>r.slice(0,n)), b=Ab.map(r=>r[n]);
+      const L=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0)), U=A.map(r=>[...r]);
+      for(let c=0;c<n;c++) for(let r=c+1;r<n;r++){const f=U[r][c]/U[c][c];L[r][c]=f;for(let j=c;j<n;j++) U[r][j]-=f*U[c][j];}
+      steps.push('L =\n'+L.map(r=>r.map(v=>v.toFixed(3)).join('  ')).join('\n'));
+      steps.push('\nU =\n'+U.map(r=>r.map(v=>v.toFixed(3)).join('  ')).join('\n'));
+      const y=new Array(n).fill(0); for(let i=0;i<n;i++){y[i]=b[i];for(let j=0;j<i;j++) y[i]-=L[i][j]*y[j];}
+      const x=new Array(n).fill(0); for(let i=n-1;i>=0;i--){x[i]=y[i];for(let j=i+1;j<n;j++) x[i]-=U[i][j]*x[j];x[i]/=U[i][i];}
+      steps.push('\n✔ Solution:'); x.forEach((v,i)=>steps.push(`  x${i+1} = ${v.toFixed(8)}`));
+    } else {
+      const A=Ab.map(r=>r.slice(0,n)), b=Ab.map(r=>r[n]);
+      let x=new Array(n).fill(0); errors=[];
+      const iter=(m==='jac') ?
+        ()=>{ const xn=new Array(n).fill(0); for(let i=0;i<n;i++){xn[i]=b[i];for(let j=0;j<n;j++) if(j!==i) xn[i]-=A[i][j]*x[j];xn[i]/=A[i][i];} return xn; } :
+        ()=>{ const xn=[...x]; for(let i=0;i<n;i++){xn[i]=b[i];for(let j=0;j<n;j++) if(j!==i) xn[i]-=A[i][j]*xn[j];xn[i]/=A[i][i];} return xn; };
+      for(let it=1;it<=mi;it++){
+        const xn=iter(); const err=Math.max(...xn.map((v,i)=>Math.abs(v-x[i]))); errors.push(err);
+        steps.push(`Iter ${String(it).padStart(3)}: x=[${xn.map(v=>v.toFixed(4)).join(', ')}] err=${err.toExponential(2)}`);
+        x=xn; if(err<tol){steps.push(`\n✔ Converged after ${it} iters`);break;}
+      }
+      steps.push('\n✔ Solution:'); x.forEach((v,i)=>steps.push(`  x${i+1} = ${v.toFixed(8)}`));
+    }
+    show('lo', steps);
+    if (lc) lc.destroy();
+    if (errors) lc=new Chart(document.getElementById('lc'),{type:'line',data:{labels:errors.map((_,i)=>i+1),datasets:[{label:'Max |Dx|',data:errors,borderColor:'#00d4aa',borderWidth:2,pointRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e9f3',font:{size:9}}}},scales:{x:{ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}},y:{type:'logarithmic',ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}}}}});
+  } catch(e){ show('lo',['Error: '+e.message],true); }
+}
+ 
+// ── Interpolation ───────────────────────────
+function parsePts(t){ return t.trim().split('\n').filter(l=>l.trim()).map(l=>{const p=l.trim().split(/\s+/);return{x:+p[0],y:+p[1]};}); }
+function lagrangeEval(pts,xv){ return pts.reduce((s,_,i)=>{let L=1;pts.forEach((p,j)=>{if(j!==i)L*=(xv-pts[j].x)/(pts[i].x-pts[j].x);});return s+L*pts[i].y;},0); }
+function nddEval(pts,xv){ const n=pts.length,xs=pts.map(p=>p.x),T=pts.map(p=>[p.y]);for(let j=1;j<n;j++) for(let i=0;i<n-j;i++) T[i].push((T[i+1][j-1]-T[i][j-1])/(xs[i+j]-xs[i]));let r=T[0][0],prod=1;for(let k=1;k<n;k++){prod*=(xv-xs[k-1]);r+=T[0][k]*prod;}return r; }
+let ic=null;
+function doInterp() {
+  try {
+    const m=document.querySelector('input[name="im"]:checked').value;
+    const pts=parsePts(document.getElementById('ip').value);
+    const xv=+document.getElementById('ix').value;
+    const fn = m==='lag' ? lagrangeEval : nddEval;
+    const yv=fn(pts,xv);
+    const label=m==='lag'?'Lagrange':'Newton Div.Diff.';
+    show('io',[`${label} at x = ${xv}`,``,`P(${xv}) = ${yv.toFixed(10)}`]);
+    const mn=Math.min(...pts.map(p=>p.x)),mx=Math.max(...pts.map(p=>p.x)),mg=(mx-mn)*0.3;
+    const dxs=[],dys=[];
+    for(let i=0;i<=100;i++){const x=mn-mg+i*(mx-mn+2*mg)/100;dxs.push(x);dys.push(fn(pts,x));}
+    if(ic) ic.destroy();
+    ic=new Chart(document.getElementById('ic'),{type:'line',data:{labels:dxs.map(x=>x.toFixed(2)),datasets:[{label:label,data:dys,borderColor:'#00d4aa',borderWidth:2,pointRadius:0,tension:.3},{label:'Data',data:dxs.map(x=>{const p=pts.find(pt=>Math.abs(pt.x-x)<(mx-mn)/50);return p?p.y:null;}),borderColor:'#f5c842',pointRadius:7,pointBackgroundColor:'#f5c842',showLine:false},{label:`P(${xv})`,data:dxs.map(x=>Math.abs(x-xv)<(mx-mn)/50?yv:null),borderColor:'#ff6b9d',pointRadius:9,pointBackgroundColor:'#ff6b9d',pointStyle:'star',showLine:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e9f3',font:{size:9}}}},scales:{x:{ticks:{color:'#9899b0',maxTicksLimit:8,font:{size:8}},grid:{color:'#3a3d5c'}},y:{ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}}}}});
+  } catch(e){ show('io',['Error: '+e.message],true); }
+}
+ 
+// ── Differentiation ─────────────────────────
+let dc1=null,dc2=null;
+function doDiff(){
+  try{
+    const f=x=>evalF(document.getElementById('df_f').value,x);
+    const xv=+document.getElementById('df_x').value;
+    const h=+document.getElementById('df_h').value;
+    const m=document.querySelector('input[name="dm"]:checked').value;
+    const fx=f(xv); let d, steps=[`f(x) = ${document.getElementById('df_f').value}  x=${xv}  h=${h}\n`];
+    if(m==='fwd'){const fxh=f(xv+h);d=(fxh-fx)/h;steps.push(`f(x)   = ${fx.toFixed(8)}\nf(x+h) = ${fxh.toFixed(8)}\nf'(x) = [f(x+h)-f(x)]/h = ${d.toFixed(8)}`);}
+    else if(m==='bwd'){const fxh=f(xv-h);d=(fx-fxh)/h;steps.push(`f(x)   = ${fx.toFixed(8)}\nf(x-h) = ${fxh.toFixed(8)}\nf'(x) = [f(x)-f(x-h)]/h = ${d.toFixed(8)}`);}
+    else{const a=f(xv+h),b=f(xv-h);d=(a-b)/(2*h);steps.push(`f(x+h) = ${a.toFixed(8)}\nf(x-h) = ${b.toFixed(8)}\nf'(x) = [f(x+h)-f(x-h)]/(2h) = ${d.toFixed(8)}`);}
+    steps.push(`\n✔ f'(${xv}) = ${d.toFixed(10)}`);
+    show('do',steps);
+    const sp=Math.max(Math.abs(xv)*0.8,2.5), xs=[],ys=[],ty=[];
+    for(let i=0;i<=80;i++){const x=xv-sp+i*2*sp/80;xs.push(x.toFixed(3));ys.push(f(x));ty.push(fx+d*(x-xv));}
+    if(dc1) dc1.destroy();
+    dc1=new Chart(document.getElementById('dc1'),{type:'line',data:{labels:xs,datasets:[{label:'f(x)',data:ys,borderColor:'#00d4aa',borderWidth:2,pointRadius:0,tension:.3},{label:"Tangent f'="+d.toFixed(4),data:ty,borderColor:'#f5c842',borderWidth:1.5,borderDash:[5,3],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e9f3',font:{size:9}}}},scales:{x:{ticks:{color:'#9899b0',maxTicksLimit:7,font:{size:8}},grid:{color:'#3a3d5c'}},y:{ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}}}}});
+    const hvs=[],errs=[];
+    for(let i=-7;i<=0;i+=0.25){const hh=Math.pow(10,i);let dd;if(m==='fwd')dd=(f(xv+hh)-f(xv))/hh;else if(m==='bwd')dd=(f(xv)-f(xv-hh))/hh;else dd=(f(xv+hh)-f(xv-hh))/(2*hh);hvs.push(hh.toExponential(1));errs.push(Math.abs(dd-d)+1e-16);}
+    if(dc2) dc2.destroy();
+    dc2=new Chart(document.getElementById('dc2'),{type:'line',data:{labels:hvs,datasets:[{label:'Error',data:errs,borderColor:'#6c63ff',borderWidth:2,pointRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#e8e9f3',font:{size:9}}}},scales:{x:{ticks:{color:'#9899b0',font:{size:8},maxTicksLimit:8},grid:{color:'#3a3d5c'}},y:{type:'logarithmic',ticks:{color:'#9899b0',font:{size:8}},grid:{color:'#3a3d5c'}}}}});
+  }catch(e){show('do',['Error: '+e.message],true);}
+}
+</script>
+</body>
+</html>
+ 
